@@ -19,6 +19,17 @@ def exercise():
             raise AssertionError('accepted disjoint frames')
         except ValueError:
             assert stitch.image == page
+    # A narrow column of text with a blank centre must not alias a shorter shift.
+    from PIL import ImageDraw
+    from drawing import font
+    sparse = Image.new('RGB', (820, 1200), 'white')
+    pen = ImageDraw.Draw(sparse)
+    for row in range(60):
+        pen.text((26, row*20), f'Line number {row}: paragraph {row*row}', font=font(14), fill='#1d355c')
+    for dy in (70, 138, 240, 326, 450):
+        sequence = Stitcher(sparse.crop((0,0,820,720)))
+        assert sequence.add(sparse.crop((0,dy,820,720+dy))) == dy
+        assert sequence.image == sparse.crop((0,0,820,720+dy))
     doc = Drawing(frame(0))
     for i, kind in enumerate(('rect', 'ellipse', 'arrow', 'pen', 'mosaic', 'step', 'text')):
         before = doc.render()

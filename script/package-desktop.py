@@ -63,7 +63,8 @@ def windows(temp):
         icon.save(temp / 'icon.ico', sizes=[(n, n) for n in (16, 32, 48, 64, 128, 256)])
     for package in ('pyinstaller', 'pillow'):
         dist = importlib.metadata.distribution(package)
-        files = [f for f in dist.files if 'license' in f.name.lower() and dist.locate_file(f).is_file()]
+        files = [f for f in dist.files if f.name.lower().startswith(('license', 'copying', 'notice'))
+                 and dist.locate_file(f).is_file()]
         if not files:
             raise RuntimeError('Missing license for ' + package)
         for n, item in enumerate(files):

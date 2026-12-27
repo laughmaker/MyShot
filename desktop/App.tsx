@@ -44,8 +44,14 @@ function launch(i: number) {
     if (concealed) win?.hide();
     const worker = process.platform === 'windows' ? 'asset:/worker/ShotEngine.exe' : 'asset:/worker/ShotEngine';
     child = process.spawn(worker, [actions[i], String(delay())]);
-    child.on('exit', result => end(result.code !== 0));
-  } catch { end(true); }
+    child.on('exit', result => {
+      if (result.code !== 0) console.warn('ShotEngine', result.errorCode ?? result.code ?? result.signal);
+      end(result.code !== 0);
+    });
+  } catch (error) {
+    console.warn('ShotEngine', (error as { code?: string }).code ?? 'launch error');
+    end(true);
+  }
 }
 function start() {
   if (started || !isAvailable) return;

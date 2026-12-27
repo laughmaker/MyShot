@@ -15,8 +15,25 @@ trap 'kill "$parent" 2>/dev/null || true' EXIT
 id=$(timeout 35 xdotool search --sync --onlyvisible --limit 1 --name '^MyShot$')
 xdotool getwindowgeometry "$id"
 sleep 2
-xdotool mousemove --window "$id" 420 130 click 1
-editor=$(timeout 25 xdotool search --sync --onlyvisible --limit 1 --name 'MyShot.*标注')
+snapshot() {
+    /usr/bin/python3 - "$RUNNER_TEMP/myshot-$1.png" <<'PY'
+from PIL import ImageGrab
+import os,sys
+im = ImageGrab.grab(xdisplay=os.environ['DISPLAY'])
+assert im.size == (1440, 960)
+im.save(sys.argv[1])
+PY
+}
+snapshot launcher
+xdotool windowfocus "$id"
+xdotool mousemove --sync --window "$id" 420 130
+sleep .2
+xdotool click --delay 150 1
+sleep 3
+snapshot editor
+xdotool search --onlyvisible --name '.*' getwindowname %@
+ps -o pid,comm --ppid "$parent" || true
+editor=$(timeout 20 xdotool search --sync --onlyvisible --limit 1 --name '^MyShot +.*')
 xdotool getwindowgeometry "$editor"
 xdotool windowfocus "$editor"
 xdotool key Return

@@ -192,21 +192,26 @@ class Stitcher:
         def strips(im):
             return im.crop((w//20, 0, w-w//20, h)).convert('L').resize((48, h), Image.Resampling.BOX)
         old, new = strips(self.last), strips(frame)
-        # Use several bands so a cursor, caret or narrow overlay cannot dominate the match.
+        # Compare full rows. The centre of a page is often empty, particularly in narrow columns.
         overlap = max(24, h//6)
         offset = min(h//12, 32)
         valid = []
+        a_bytes, b_bytes = old.tobytes(), new.tobytes()
+        stride = old.width
         for shift in range(1, h-overlap+1):
             stop = h-shift-offset
             if stop <= offset + 8:
                 continue
-            step = max(1, (stop-offset)//6)
-            total = 0
+            step = max(1, (stop-offset)//18)
+            mismatches = 0
             for y in range(offset, stop, step):
-                total += abs(old.getpixel((22, y+shift)) - new.getpixel((22, y)))
-            valid.append((total, shift))
+                a0, b0 = (y+shift)*stride, y*stride
+                mismatches += a_bytes[a0:a0+stride] != b_bytes[b0:b0+stride]
+            valid.append((mismatches / len(range(offset, stop, step)), shift))
         scores = []
-        for _, dy in sorted(valid)[:160]:
+        for rank, (error, dy) in enumerate(sorted(valid)):
+            if rank >= 120 and error > 0:
+                break
             a = old.crop((0, dy+offset, 48, h-offset))
             b = new.crop((0, offset, 48, h-dy-offset))
             if ImageStat.Stat(b).stddev[0] < 3:
