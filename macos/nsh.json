@@ -1,0 +1,78 @@
+{
+  "name": "MyShot",
+  "id": "io.github.laughmaker.myshot",
+  "version": "0.4.0",
+  "build": 8,
+  "entry": "App.tsx",
+  "icon": "assets/AppIcon.png",
+  "fileTypes": [
+    {
+      "name": "MyShot 项目",
+      "extensions": [
+        "myshot"
+      ],
+      "contentTypes": [
+        "io.github.laughmaker.myshot.project"
+      ]
+    },
+    {
+      "name": "Image",
+      "extensions": [
+        "png",
+        "jpg",
+        "jpeg",
+        "tiff",
+        "heic",
+        "webp"
+      ],
+      "contentTypes": [
+        "public.png",
+        "public.jpeg",
+        "public.tiff",
+        "public.heic",
+        "org.webmproject.webp"
+      ]
+    }
+  ],
+  "macos": {
+    "assets": [
+      "worker/ShotEngine",
+      "licenses"
+    ],
+    "infoPlist": {
+      "UTExportedTypeDeclarations": [
+        {
+          "UTTypeIdentifier": "io.github.laughmaker.myshot.project",
+          "UTTypeDescription": "MyShot 项目",
+          "UTTypeConformsTo": [
+            "public.data"
+          ],
+          "UTTypeTagSpecification": {
+            "public.filename-extension": [
+              "myshot"
+            ]
+          }
+        }
+      ],
+      "NSMicrophoneUsageDescription": "选择麦克风录音或录屏时采集声音。",
+      "NSAudioCaptureUsageDescription": "仅在勾选系统声音后录制 Mac 播放的音频。",
+      "NSScreenCaptureUsageDescription": "根据你的指令截取或录制屏幕。",
+      "NSCameraUsageDescription": "用户开启摄像头画中画时显示摄像头。"
+    }
+  },
+  "capabilities": {
+    "application": true,
+    "windows": {
+      "kinds": [
+        "normal"
+      ],
+      "max": 1
+    },
+    "picker": true,
+    "process": {
+      "execute": [
+        "asset:/worker/ShotEngine"
+      ]
+    }
+  }
+}
