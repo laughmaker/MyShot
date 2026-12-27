@@ -1,0 +1,44 @@
+name: Verify macOS disk image
+on:
+  workflow_dispatch:
+    inputs:
+      asset:
+        description: DMG asset ID in this repository
+        type: string
+        required: true
+      sha256:
+        description: Expected SHA-256 of the tested image
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - name: Download and verify the image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET: ${{ inputs.asset }}
+          DIGEST: ${{ inputs.sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$ASSET" =~ ^[0-9]+$ && "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          gh api "repos/${GITHUB_REPOSITORY}/releases/assets/${ASSET}" -H 'Accept: application/octet-stream' > MyShot.dmg
+          printf '%s  MyShot.dmg\n' "$DIGEST" | shasum -a 256 -c -
+          hdiutil verify -quiet MyShot.dmg
+      - name: Test only the app's own generated windows
+        run: |
+          set -euo pipefail
+          sw_vers -productVersion
+          test "$(uname -m)" = arm64
+          volume="$RUNNER_TEMP/MyShot-volume"
+          mkdir "$volume"
+          hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$volume" MyShot.dmg
+          trap 'hdiutil detach -quiet "$volume"' EXIT
+          app="$volume/MyShot.app"
+          codesign --verify --strict --deep "$app"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = io.github.laughmaker.myshot
+          engine="$app/Contents/Resources/nsh/assets/worker/ShotEngine"
+          "$engine" --self-test --windows-only
