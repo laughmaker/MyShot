@@ -1,0 +1,31 @@
+name: Verify installed Windows capture
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Successful Desktop installers run on main
+        type: string
+        required: true
+permissions:
+  actions: read
+  contents: read
+jobs:
+  full-screen:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Download the tested installer from this repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_ID: ${{ inputs.build }}
+        run: |
+          if ($env:BUILD_ID -notmatch '^\d+$') { throw 'Expected a numeric workflow run id' }
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:BUILD_ID" | ConvertFrom-Json
+          if ($run.conclusion -ne 'success' -or $run.head_branch -ne 'main' -or $run.event -ne 'push' -or $run.path -ne '.github/workflows/desktop.yml' -or $run.head_repository.full_name -ne $env:GITHUB_REPOSITORY) { throw 'Untrusted build' }
+          Write-Output "Testing $($run.head_sha)"
+          gh run download $env:BUILD_ID --name windows-x64 --dir release
+      - name: Run the installed application in the disposable desktop
+        run: python .github/script/test-capture.py
