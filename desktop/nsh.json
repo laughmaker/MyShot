@@ -1,0 +1,18 @@
+{
+  "name": "MyShot",
+  "id": "io.github.laughmaker.myshot",
+  "version": "0.4.0",
+  "build": 8,
+  "entry": "App.tsx",
+  "icon": "AppIcon.png",
+  "linux": { "assets": ["worker", "licenses"] },
+  "windows": { "assets": ["worker", "licenses"] },
+  "capabilities": {
+    "application": true,
+    "windows": { "kinds": ["normal"], "max": 1 },
+    "process": {
+      "execute": ["asset:/worker/ShotEngine", "asset:/worker/ShotEngine.exe"],
+      "env": ["DISPLAY", "XAUTHORITY", "WAYLAND_DISPLAY", "XDG_SESSION_TYPE", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR", "XDG_CURRENT_DESKTOP"]
+    }
+  }
+}

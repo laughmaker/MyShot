@@ -1,0 +1,63 @@
+name: Desktop installers
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/**', 'script/**', '.github/workflows/desktop.yml', 'third_party/**']
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-tk python3-pil.imagetk libgtk-4-1 libwebkitgtk-6.0-4 xauth xvfb xdotool dbus-x11 fonts-noto-cjk xclip
+          /usr/bin/python3 script/prepare-nsh.py
+      - name: Build Debian package
+        run: /usr/bin/python3 script/package-desktop.py
+      - name: Install and test on a virtual X11 display
+        run: |
+          sudo apt-get install -y --no-install-recommends ./release/*.deb
+          xvfb-run -a -s '-screen 0 1440x960x24' dbus-run-session -- bash script/test-linux.sh
+          sha256sum release/*.deb
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-amd64
+          path: release/*.deb
+          if-no-files-found: error
+          compression-level: 0
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install build dependencies
+        run: |
+          python -m pip install --disable-pip-version-check pillow==13.0.0 pyinstaller==6.22.3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") -and !(Get-Command ISCC -ErrorAction SilentlyContinue)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          python script/prepare-nsh.py
+      - name: Build installer
+        run: python script/package-desktop.py
+      - name: Install, exercise the editor and launch MyShot
+        run: ./script/test-windows.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-x64
+          path: release/*.exe
+          if-no-files-found: error
+          compression-level: 0
