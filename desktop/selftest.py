@@ -95,6 +95,13 @@ def smoke(root):
     mark = window.doc.marks[0]
     assert mark.text == '步骤12' and mark.points[0] == (85, 94)
     assert window.doc.render() != window.doc.base and not failures
+    for source, target in [(85, 405), (405, 15)]:
+        gesture(source, target)
+        box = c.bbox(window.field_id)
+        badge = x+target
+        assert box and (box[2] < badge-16 or box[0] > badge+16), (box, badge)
+        assert window.field.get() == '步骤12'
+    assert len(window.doc.marks) == 1 and not failures
     root.destroy()
 
 

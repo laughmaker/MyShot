@@ -10,6 +10,11 @@ import tempfile
 
 repo = Path(__file__).resolve().parents[1]
 work = repo / 'desktop'
+# The released archive includes its runtime. Without this variable NSH will compile
+# a different runner from Rust sources whenever Cargo happens to be on PATH.
+cli = Path(shutil.which('nsh') or 'nsh').resolve(strict=True)
+runtime = cli.parents[1] / 'runtime'
+os.environ.setdefault('NSH_RUNTIME', str(runtime.resolve(strict=True)))
 config = json.loads((work / 'nsh.json').read_bytes())
 version = config['version']
 assert version == json.loads((repo / 'macos/nsh.json').read_bytes())['version']

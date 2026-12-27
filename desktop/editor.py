@@ -148,7 +148,13 @@ class Editor:
         a, b, _, _ = mark.caption(self.doc.base.size)
         x, y = self.offset[0]+a*self.zoom, self.offset[1]+b*self.zoom
         size = min(max(142, self.field.winfo_reqwidth()), max(60, c.winfo_width()-8))
-        x = max(c.canvasx(0)+2, min(x, c.canvasx(c.winfo_width())-size-4))
+        left, right = c.canvasx(0)+2, c.canvasx(c.winfo_width())-4
+        if mark.kind == 'step':
+            # Leave the badge exposed so another drag does not land in the text field.
+            centre = self.offset[0] + mark.points[0][0]*self.zoom
+            gap = mark.radius*self.zoom + 8
+            x = centre + gap if centre + gap + size <= right else centre - gap - size
+        x = max(left, min(x, right-size))
         y = max(c.canvasy(0)+2, min(y, c.canvasy(c.winfo_height())-34))
         if self.field_id is None:
             self.field_id = c.create_window(x, y, anchor='nw', window=self.field, width=size)
