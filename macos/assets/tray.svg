@@ -1,1 +1,6 @@
-<svg width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85"><path d="M3 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3M3 14v3a1 1 0 0 0 1 1h3m8 0h3a1 1 0 0 0 1-1v-3"/><circle cx="11" cy="11" r="4.15"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">MyShot</title>
+  <path id="frame" fill="#000000" d="M24 91V84C24 42 42 24 84 24H91A16 16 0 0 1 91 56H84C62.44 56 56 62.44 56 84V91A16 16 0 0 1 24 91Z M232 165V172C232 214 214 232 172 232H165A16 16 0 0 1 165 200H172C193.56 200 200 193.56 200 172V165A16 16 0 0 1 232 165Z M24 165V172C24 214 42 232 84 232H91A16 16 0 0 0 91 200H84C62.44 200 56 193.56 56 172V165A16 16 0 0 0 24 165Z"/>
+  <path id="pencil" fill="#000000" d="M82 163L94.33 117Q96.2 110 102 104.2L151 55.2Q155 51.2 159 55.2L200.8 97Q204.8 101 200.8 105L151.8 154Q146 159.8 139 161.67L93 174C84 176.41 79.59 172 82 163Z"/>
+  <path id="cap" fill="#000000" d="M174 35L177 32C189 20 207 20 219 32L224 37C236 49 236 67 224 79L221 82Q218 85 215 82L174 41Q171 38 174 35Z"/>
+</svg>

@@ -32,10 +32,14 @@ fi
 if [[ $mode == --debug ]]; then exit 0; fi
 nsh package --target macos --sign - -o "$output"
 app="$output/MyShot.app"
+# Install the optically checked sizes before link-host signs the finished bundle.
+iconutil -c icns .nsh/AppIcon.iconset -o "$app/Contents/Resources/AppIcon.icns"
 python3 script/link-host.py "$app"
 worker="$app/Contents/Resources/nsh/assets/worker/ShotEngine"
 test -x "$worker"
 cmp assets/CaptureSuccess.wav "$app/Contents/Resources/nsh/assets/assets/CaptureSuccess.wav"
+cmp assets/tray.svg "$app/Contents/Resources/nsh/assets/assets/tray.svg"
+test -s "$app/Contents/Resources/AppIcon.icns"
 # NSH re-signs executable assets. Check the linked Mach-O identity and validate both signatures.
 worker_uuid() { xcrun dwarfdump --uuid "$1" | awk '/^UUID: / && /\(arm64\)/ { print $2 }'; }
 expected=$(worker_uuid worker/ShotEngine)

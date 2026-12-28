@@ -1,4 +1,5 @@
 import AppKit
+import CoreImage
 
 func tile(_ name: String, _ length: Int, _ paint: () -> Void) throws {
     let size = NSSize(width: length, height: length)
@@ -26,7 +27,37 @@ func glyph(_ name: String, _ rect: CGRect, weight: NSFont.Weight = .semibold) {
     let h = image.size.height * f
     image.draw(in: CGRect(x: rect.midX - w / 2, y: rect.midY - h / 2, width: w, height: h))
 }
+
+// Keep the approved PNG shared with Windows and Linux. Render each Mac size directly
+// from that master so the pencil and cap stay separate at Finder's smallest sizes.
+func makeAppIcon() throws {
+    let data = try Data(contentsOf: URL(fileURLWithPath: "../desktop/AppIcon.png"))
+    guard let image = CIImage(data: data), image.extent.size == CGSize(width: 1024, height: 1024),
+        let rgb = CGColorSpace(name: CGColorSpace.sRGB)
+    else { throw CocoaError(.fileReadCorruptFile) }
+    try data.write(to: URL(fileURLWithPath: "assets/AppIcon.png"), options: .atomic)
+    let folder = URL(fileURLWithPath: ".nsh/AppIcon.iconset", isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let context = CIContext(options: [.workingColorSpace: rgb, .useSoftwareRenderer: true])
+    for size in [16, 32, 128, 256, 512] {
+        for scale in [1, 2] {
+            let pixels = size * scale
+            let suffix = scale == 2 ? "@2x" : ""
+            let file = folder.appendingPathComponent("icon_\(size)x\(size)\(suffix).png")
+            if pixels == 1024 {
+                try data.write(to: file, options: .atomic)
+                continue
+            }
+            let reduced = image.applyingFilter("CILanczosScaleTransform", parameters: [
+                kCIInputScaleKey: CGFloat(pixels) / image.extent.width, kCIInputAspectRatioKey: 1.0,
+            ]).cropped(to: CGRect(x: 0, y: 0, width: pixels, height: pixels))
+            try context.writePNGRepresentation(of: reduced, to: file, format: .RGBA8, colorSpace: rgb)
+        }
+    }
+}
+
 if !CommandLine.arguments.contains("--navigation") {
+try makeAppIcon()
 let icons = [
     ("capture", "viewfinder", 0x008cff), ("paint", "pencil.tip", 0xff9225), ("pin", "pin.fill", 0xef465a),
     ("video", "video.fill", 0x26b968), ("audio", "waveform", 0xf5474c), ("ocr", "text.viewfinder", 0x2485f6),
@@ -49,62 +80,6 @@ for (id, name, hex) in icons {
         glyph(name, CGRect(x: 12, y: 12, width: 64, height: 64), weight: .medium)
     }
 }
-try tile("AppIcon", 1024) {
-    let bounds = CGRect(x: 72, y: 72, width: 880, height: 880)
-    let base = NSBezierPath(roundedRect: bounds, xRadius: 210, yRadius: 210)
-    NSGradient(colors: [
-        NSColor(srgbRed: 0.18, green: 0.78, blue: 0.99, alpha: 1),
-        NSColor(srgbRed: 0.02, green: 0.42, blue: 0.96, alpha: 1),
-        NSColor(srgbRed: 0.18, green: 0.22, blue: 0.77, alpha: 1),
-    ])?.draw(in: base, angle: -65)
-    NSGraphicsContext.saveGraphicsState()
-    base.addClip()
-    let light = NSGradient(
-        starting: NSColor.white.withAlphaComponent(0.34), ending: NSColor.white.withAlphaComponent(0))
-    light?.draw(in: NSBezierPath(ovalIn: CGRect(x: -165, y: 406, width: 1250, height: 640)), angle: -60)
-    NSGraphicsContext.restoreGraphicsState()
-    base.lineWidth = 8
-    NSColor.white.withAlphaComponent(0.32).setStroke()
-    base.stroke()
-    let shadow = NSShadow()
-    shadow.shadowBlurRadius = 23
-    shadow.shadowOffset = NSSize(width: 0, height: -14)
-    shadow.shadowColor = NSColor.black.withAlphaComponent(0.26)
-    shadow.set()
-    NSColor.white.setStroke()
-    for x in [CGFloat(1), -1] {
-        for y in [CGFloat(1), -1] {
-            let corner = NSBezierPath()
-            func point(_ a: CGFloat, _ b: CGFloat) -> CGPoint { CGPoint(x: 512 + a * x, y: 512 + b * y) }
-            corner.move(to: point(144, 294))
-            corner.line(to: point(218, 294))
-            corner.curve(to: point(294, 218), controlPoint1: point(260, 294), controlPoint2: point(294, 260))
-            corner.line(to: point(294, 144))
-            corner.lineWidth = 42
-            corner.lineCapStyle = .round
-            corner.stroke()
-        }
-    }
-    func lens(_ size: CGFloat, _ colors: [String], _ angle: CGFloat) {
-        let shape = NSBezierPath(ovalIn: bounds.insetBy(dx: (880 - size) / 2, dy: (880 - size) / 2))
-        let stops = colors.map { code -> NSColor in
-            let hex = Int(code, radix: 16)!
-            return NSColor(
-                srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat((hex >> 8) & 255) / 255,
-                blue: CGFloat(hex & 255) / 255, alpha: 1)
-        }
-        NSGradient(colors: stops)?.draw(in: shape, angle: angle)
-    }
-    lens(424, ["FFFFFF", "BFEAFF", "FFFFFF"], -52)
-    NSShadow().set()
-    lens(346, ["187CDF", "052B97", "25CDFF"], -67)
-    lens(278, ["40DBFF", "0757DE", "072A87"], -62)
-    lens(199, ["060F47", "06358A", "02216A"], -55)
-    light?.draw(in: NSBezierPath(ovalIn: CGRect(x: 392, y: 487, width: 241, height: 151)), angle: -65)
-    NSColor.white.setFill()
-    NSBezierPath(ovalIn: CGRect(x: 435, y: 535, width: 53, height: 53)).fill()
-}
-
 }
 // Opaque template symbols in the NSH view layer take their tint from the active color scheme.
 let templates = [

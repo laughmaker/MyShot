@@ -563,7 +563,7 @@ function General() {
         <Check
           id='showDock'
           label='在 Dock 中显示图标'
-          hint='关闭后进入菜单栏模式。可从侧边栏底部退出应用。'
+          hint='关闭后进入菜单栏模式。在设置窗口按 ⌘Q 可退出 MyShot。'
         />
         <Check id='showTray' label='显示菜单栏图标' hint='隐藏后可从「应用程序」重新打开设置' />
         <Check id='keys' label='启用全局快捷键' last />
@@ -603,7 +603,7 @@ function General() {
         </Row>
       </Group>
       <Group name='MyShot'>
-        <Row label='版本 0.4.2' last>
+        <Row label='版本 0.4.3' last>
           <Button title='退出 MyShot' symbol='quit' press={() => run('quit')} />
         </Row>
       </Group>
@@ -696,8 +696,6 @@ function Sidebar() {
       style={{
         width: Math.max(164, Math.ceil(134 * fontScale())),
         backgroundColor: solid() ? c().side : c().sideTint,
-        borderRightWidth: 0.5,
-        borderColor: c().line,
       }}
     >
       <TitleBar style={{ height: 52 }} />
@@ -752,42 +750,29 @@ function Sidebar() {
           ))}
         </View>
       </Scroll>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: 10, marginVertical: 7 }}>
-        <View
-          role='button'
-          accessibilityLabel={permission()}
-          onPress={() => page.set('通用')}
-          focusable
-          focusStyle={focus()}
-          hoverStyle={{ backgroundColor: c().hover }}
-          activeStyle={{ backgroundColor: c().pressed }}
-          style={{
-            flexDirection: 'row',
-            gap: 6,
-            flex: 1,
-            alignItems: 'center',
-            paddingHorizontal: 9,
-            height: 34,
-            borderRadius: 8,
-          }}
-        >
-          <Glyph name='shield' size={16} color={c().muted} />
-          <Label size={12} muted>
-            {ready() ? (permissions().screen ? '已授权' : '检查权限') : '连接中…'}
-          </Label>
-        </View>
-        <View
-          role='button'
-          accessibilityLabel='退出 MyShot'
-          onPress={() => run('quit')}
-          focusable
-          focusStyle={focus()}
-          hoverStyle={{ backgroundColor: c().hover }}
-          activeStyle={{ backgroundColor: c().pressed }}
-          style={{ width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Glyph name='quit' size={16} />
-        </View>
+      <View
+        role='button'
+        accessibilityLabel={permission()}
+        onPress={() => page.set('通用')}
+        focusable
+        focusStyle={focus()}
+        hoverStyle={{ backgroundColor: c().hover }}
+        activeStyle={{ backgroundColor: c().pressed }}
+        style={{
+          marginHorizontal: 10,
+          marginVertical: 7,
+          flexDirection: 'row',
+          gap: 6,
+          alignItems: 'center',
+          paddingHorizontal: 9,
+          height: 34,
+          borderRadius: 8,
+        }}
+      >
+        <Glyph name='shield' size={16} color={c().muted} />
+        <Label size={12} muted>
+          {ready() ? (permissions().screen ? '已授权' : '检查权限') : '连接中…'}
+        </Label>
       </View>
     </View>
   );

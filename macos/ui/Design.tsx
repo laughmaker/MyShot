@@ -94,6 +94,8 @@ const palettes = {
   light: {
     bg: '#f5f6f8',
     group: '#ffffff',
+    groupEdge: '#101e3a08',
+    separator: '#1e29400e',
     line: '#1e29401c',
     edge: '#101e3a12',
     text: '#191b20',
@@ -119,6 +121,8 @@ const palettes = {
   dark: {
     bg: '#1c1d20',
     group: '#292b2e',
+    groupEdge: '#e6edff06',
+    separator: '#e1eaff0e',
     line: '#e1eaff20',
     edge: '#e6edff0f',
     text: '#f5f6f9',
@@ -151,6 +155,8 @@ export function c() {
     muted: base.text,
     navGroup: base.text,
     navIcon: base.blue,
+    groupEdge: strong,
+    separator: strong,
     line: strong,
     edge: strong,
     off: colorScheme() === 'dark' ? '#80838b' : strong,

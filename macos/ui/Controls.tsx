@@ -101,7 +101,7 @@ export function Group(p: Contents & { name?: string; hint?: string }) {
       <View
         style={{
           backgroundColor: c().group,
-          borderColor: c().edge,
+          borderColor: c().groupEdge,
           borderWidth: 0.65,
           borderRadius: 16,
           borderCurve: 'continuous',
@@ -138,7 +138,7 @@ export function Row(
         minHeight: 43,
         paddingVertical: 7,
         borderBottomWidth: p.last ? 0 : 0.5,
-        borderColor: c().line,
+        borderColor: c().separator,
       }}
     >
       {p.symbol && <Glyph name={p.symbol} size={17} />}
@@ -449,7 +449,7 @@ export function ToolKeys() {
           paddingLeft: 26,
           gap: 12,
           borderBottomWidth: 0.5,
-          borderColor: c().line,
+          borderColor: c().separator,
         }}
       >
         <View style={{ flex: 1 }}>

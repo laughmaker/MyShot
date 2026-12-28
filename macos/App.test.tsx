@@ -165,6 +165,24 @@ test('贴图、拼接长图和连续识别说明随对应设置显示', async ()
   }
 });
 
+test('侧栏不画竖线，底部检查权限进入通用页，退出只保留在正文', async () => {
+  const app = await open('./tests/Appearance.tsx', { width: 900, height: 700, platform: 'macos' });
+  const sidebar = 'id:settings-sidebar';
+  const permission = 'role:button[检查屏幕录制权限]';
+  const quit = 'role:button[退出 MyShot]';
+  for (const theme of ['light', 'dark'] as const) {
+    await app.setColorScheme(theme);
+    expect(app.viewStyle(sidebar)?.borderWidths?.[1] ?? 0).toBe(0);
+    expect(app.count(quit)).toBe(0);
+    expect(app.layout(permission)?.width).toBe(app.layout('role:button[截图]')?.width);
+    await app.press(permission);
+    expect(app.accessibility('role:button[通用]')?.selected).toBe(true);
+    expect(app.count(quit)).toBe(1);
+    expect(app.texts().join(' ')).not.toContain('侧边栏底部退出');
+    await app.press('截图');
+  }
+});
+
 test('Dock 默认显示，切换图标和收起侧栏不改变页签', async () => {
   const app = await open('./tests/Appearance.tsx', { width: 900, height: 700, platform: 'macos' });
   await app.press('通用');

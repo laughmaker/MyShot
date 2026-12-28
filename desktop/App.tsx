@@ -95,7 +95,7 @@ function Panel() {
       <Image src={icon} style={{ width: 48, height: 48 }} />
       <Text style={{ fontSize: 25, fontWeight: 700, color: theme().fg }}>MyShot</Text>
       <View style={{ flex: 1 }} />
-      <Text style={{ fontSize: 13, color: theme().muted }}>0.4.2</Text>
+      <Text style={{ fontSize: 13, color: theme().muted }}>0.4.3</Text>
     </View>
     {[0, 2, 4].map(i => <View style={{ flexDirection: 'row', gap: 12 }}><Action index={i} /><Action index={i + 1} /></View>)}
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
