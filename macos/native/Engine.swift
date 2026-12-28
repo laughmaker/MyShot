@@ -76,19 +76,21 @@ func copyText(_ text: String) {
 extension NSPasteboard.PasteboardType {
     static let stitchedImage = Self("io.github.laughmaker.myshot.stitched-image")
 }
-func copyImage(_ image: CGImage, file: URL? = nil, includeImage: Bool = true, stitched: Bool = false) {
-    let pb = engine.pasteboard
-    let rep = NSBitmapImageRep(cgImage: image)
-    guard let png = rep.representation(using: .png, properties: [:]) else { return }
+@discardableResult
+func copyImage(_ image: CGImage, file: URL? = nil, includeImage: Bool = true, stitched: Bool = false) -> Bool {
+    guard includeImage || file != nil else { return false }
     let item = NSPasteboardItem()
     if includeImage {
-        item.setData(png, forType: .png)
+        let rep = NSBitmapImageRep(cgImage: image)
+        guard let png = rep.representation(using: .png, properties: [:]),
+              item.setData(png, forType: .png) else { return false }
         if let tiff = rep.tiffRepresentation { item.setData(tiff, forType: .tiff) }
     }
-    if let file { item.setString(file.absoluteString, forType: .fileURL) }
+    if let file, !item.setString(file.absoluteString, forType: .fileURL) { return false }
     if stitched { item.setString("1", forType: .stitchedImage) }
+    let pb = engine.pasteboard
     pb.clearContents()
-    pb.writeObjects([item])
+    return pb.writeObjects([item])
 }
 final class ActionButton: NSButton {
     private var invokeAction: (() -> Void)?
@@ -187,6 +189,17 @@ extension NSScreen {
 final class Engine: NSObject, NSApplicationDelegate {
     static let shared = Engine()
     var preferences = Preferences()
+    // Both the build tree and the app bundle put worker/ and assets/ side by side.
+    static let captureSound: AVAudioPlayer? = {
+        guard let executable = Bundle.main.executableURL else { return nil }
+        let root = executable.deletingLastPathComponent().deletingLastPathComponent()
+        return try? AVAudioPlayer(contentsOf: root.appendingPathComponent("assets/CaptureSuccess.wav"))
+    }()
+    var playCaptureSound: () -> Void = {
+        guard let player = Engine.captureSound, !player.isPlaying else { return }
+        player.currentTime = 0
+        player.play()
+    }
     var privateBoard: NSPasteboard?
     var pasteboard: NSPasteboard { privateBoard ?? .general }
     var selectionStore = UserDefaults.standard

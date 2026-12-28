@@ -284,6 +284,7 @@ extension SelfCheck {
             direction + "预览逐像素匹配原图，增量按首帧累计")
     }
     static func scrollPreviewChecks(_ screen: NSScreen, _ root: URL) throws {
+        try wheelChecks()
         let display = CGRect(x: -1440, y: -240, width: 1440, height: 900)
         let selection = CGRect(x: -1396, y: -90, width: 651, height: 459)
         let controls = CGRect(x: selection.midX - 250, y: selection.minY - 60, width: 500, height: 48)
@@ -457,5 +458,6 @@ extension SelfCheck {
                 && !shot.previewPanel.isKeyWindow && !shot.previewPanel.frame.intersects(fixture.frame)
                 && preview.snapshot?.pixelSize == pixels, "实窗预览含拼接图，保持原窗口编号，不抢焦点且与源窗口分开")
         try image.encoded("PNG").write(to: root.appendingPathComponent("live-preview.png"))
+        try await liveWheelChecks(fixture, screen, source)
     }
 }

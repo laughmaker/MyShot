@@ -603,7 +603,7 @@ function General() {
         </Row>
       </Group>
       <Group name='MyShot'>
-        <Row label='版本 0.4.0' last>
+        <Row label='版本 0.4.2' last>
           <Button title='退出 MyShot' symbol='quit' press={() => run('quit')} />
         </Row>
       </Group>

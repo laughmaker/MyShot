@@ -30,7 +30,17 @@ extension SelfCheck {
         }
         func clipboardURL() -> URL? { board.string(forType: .fileURL).flatMap(URL.init(string:)) }
         func fileCount() throws -> Int { try fm.contentsOfDirectory(atPath: folder.path).count }
+        guard let tone = Engine.captureSound else { throw ShotError("截图成功提示音无法加载") }
+        try expect((0.20...0.30).contains(tone.duration) && tone.numberOfLoops == 0,
+                   "内置成功提示音可解码、短于 300 毫秒且不循环")
+        var sounds = 0
+        let play = engine.playCaptureSound
+        engine.playCaptureSound = { sounds += 1 }
+        defer { engine.playCaptureSound = play }
+        engine.preferences.raw["sound"] = true
         try expect(engine.deliver(photo, action: "direct", pixelScale: 2), "直接截图动作完成")
+        try expect(sounds == 1, "一次截图同时保存、复制和写入历史只确认一次")
+        engine.preferences.raw["sound"] = false
         guard let file = clipboardURL(), file.deletingLastPathComponent() == folder else { throw ShotError("文件路径未写入专用剪贴板") }
         let saved = try Data(contentsOf: file)
         let history = try engine.entries("history")
@@ -44,6 +54,8 @@ extension SelfCheck {
         engine.deliver(photo, action: "copy", pixelScale: 2)
         try expect(clipboardURL()?.pathExtension == "jpg" && board.data(forType: .png) == nil
                    && board.data(forType: .tiff) == nil && (try? fileCount()) == 2, "仅文件复制不附带图像数据")
+        try expect(sounds == 1, "关闭截图音效后仍写入文件和剪贴板，保持安静")
+        engine.preferences.raw["sound"] = true
         engine.preferences.raw["copyContent"] = "仅图像"
         let area = Overlay(screen: screen, source: photo, mode: "quick", windows: [])
         area.frameOfImage = CGRect(x: 0, y: 0, width: 480, height: 280)
@@ -54,6 +66,32 @@ extension SelfCheck {
         try expect(engine.overlays.isEmpty && engine.loadSelection(recording: false)?.1 == rect
                    && image(board.data(forType: .png))?.dimensions == CGSize(width: 336, height: 168)
                    && clipboardURL() == nil && (try? fileCount()) == 2, "快速截图自动结束、记忆区域，仅复制裁切图")
+        try expect(sounds == 2, "快速截图成功后只播放一次提示音")
+        func press(_ index: Int) {
+            let view = Overlay(screen: screen, source: photo, mode: "area", windows: [])
+            view.frameOfImage = area.frameOfImage
+            view.select(rect)
+            engine.overlays = [view]
+            view.use(index)
+        }
+        board.clearContents()
+        press(26)
+        try expect(sounds == 2 && engine.overlays.isEmpty && board.data(forType: .png) == nil,
+                   "点击取消不播放成功提示音")
+        press(28)
+        try expect(sounds == 3 && engine.overlays.isEmpty && board.data(forType: .png) != nil,
+                   "点击完成写入剪贴板并触发一次成功提示音")
+        engine.preferences.raw["saveDir"] = file.path // A regular file cannot be a destination folder.
+        let failed = engine.deliver(photo, action: "save")
+        engine.preferences.raw["saveDir"] = folder.path
+        try expect(!failed && sounds == 3, "保存失败不播放成功提示音")
+        let library = engine.preferences.folder
+        engine.preferences.folder = file
+        engine.preferences.raw["history"] = true
+        let partial = engine.deliver(photo, action: "copy")
+        engine.preferences.folder = library
+        engine.preferences.raw["history"] = false
+        try expect(partial && sounds == 3, "历史副本写入失败时保留复制结果，不播放成功提示音")
         engine.preferences.raw["width"] = 186
         engine.preferences.raw["height"] = 112
         let preset = Overlay(screen: screen, source: photo, mode: "preset", windows: [])
@@ -74,6 +112,8 @@ extension SelfCheck {
         try expect(Set(exports.map(\.pathExtension)) == ["png", "jpg", "heic", "tiff"] && readBack.allSatisfy { $0 == 480 }
                    && image(board.data(forType: .png))?.width == 480 && (try? engine.entries("history")) == history,
                    "四种保存格式实际落盘可解码，保存附带标清复制，关闭历史后不再归档")
+        try expect(sounds == 5, "复制时保存和保存时复制各确认一次")
+        engine.preferences.raw["sound"] = false
         engine.preferences.raw["customColor"] = "_R/_G/_B {hex}"
         let color = Overlay(screen: screen, source: photo, mode: "color", windows: [])
         color.frameOfImage = area.frameOfImage

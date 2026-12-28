@@ -16,8 +16,13 @@ cli = Path(shutil.which('nsh') or 'nsh').resolve(strict=True)
 runtime = cli.parents[1] / 'runtime'
 os.environ.setdefault('NSH_RUNTIME', str(runtime.resolve(strict=True)))
 config = json.loads((work / 'nsh.json').read_bytes())
+macos = json.loads((repo / 'macos/nsh.json').read_bytes())
 version = config['version']
-assert version == json.loads((repo / 'macos/nsh.json').read_bytes())['version']
+if config['name'] != 'MyShot' or config['id'] != 'io.github.laughmaker.myshot':
+    raise ValueError('Expected MyShot with application ID io.github.laughmaker.myshot')
+for field in ('name', 'id', 'version'):
+    if config[field] != macos[field]:
+        raise ValueError(f'Mismatched {field} in desktop/nsh.json and macos/nsh.json')
 release = repo / 'release'
 release.mkdir(exist_ok=True)
 licenses = work / 'licenses'

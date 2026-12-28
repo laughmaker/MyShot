@@ -226,6 +226,7 @@ extension Engine {
             || op == "saveAs"
             || (op == "copy" && prefs.flag("copySave"))
         let copy = op == "copy" || op == "both" || (save && prefs.flag("saveCopy"))
+        guard save || copy else { return false }
         let fileImage = save ? image.outputImage(forClipboard: false, pixelScale: pixelScale) : image
         let clipboardImage: CGImage
         if !copy || content == "仅文件" || (save && prefs.text("scale") == prefs.text("copyScale")) {
@@ -244,17 +245,19 @@ extension Engine {
                 try fileImage.encoded(format).write(to: file, options: .withoutOverwriting)
                 url = file
             }
-            if copy {
-                copyImage(
-                    clipboardImage, file: content == "仅图像" ? nil : url,
-                    includeImage: content != "仅文件" || url == nil, stitched: stitched)
+            let copyFailed = copy && !copyImage(
+                clipboardImage, file: content == "仅图像" ? nil : url,
+                includeImage: content != "仅文件" || url == nil, stitched: stitched)
+            if copyFailed && url == nil {
+                tip("未能复制到剪贴板，请重试")
+                return false
             }
             var partial = false
             if prefs.flag("history") {
                 do { try archive(save ? fileImage : clipboardImage, in: "history", stitched: stitched) }
                 catch { partial = true }
             }
-            if prefs.flag("sound") { NSSound(named: "Tink")?.play() }
+            if !copyFailed && !partial && prefs.flag("sound") { playCaptureSound() }
             if let url, op == "preview" {
                 NSWorkspace.shared.open(
                     [url],
@@ -266,17 +269,18 @@ extension Engine {
                     if let error { Task { @MainActor in engine.tip("打开图片失败，\(error.localizedDescription)") } }
                 }
             }
-            tip(
-                partial
-                    ? "已完成输出，但没有写入历史副本"
-                    : save
-                        ? (copy
-                            ? "已保存文件并复制到剪贴板"
-                            : "已保存到 \(url?.deletingLastPathComponent().lastPathComponent ?? "本地")")
-                        : "已复制到剪贴板")
+            if copyFailed {
+                tip(partial ? "已保存文件，但未能复制到剪贴板或写入历史副本" : "已保存文件，但未能复制到剪贴板")
+            } else if partial {
+                tip("已完成输出，但没有写入历史副本")
+            } else if let url {
+                tip(copy ? "已保存文件并复制到剪贴板" : "已保存到 \(url.deletingLastPathComponent().lastPathComponent)")
+            } else {
+                tip("已复制到剪贴板")
+            }
             return true
         } catch {
-            fail(error.localizedDescription)
+            if privateBoard == nil { fail(error.localizedDescription) }
             return false
         }
     }

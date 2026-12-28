@@ -35,6 +35,7 @@ app="$output/MyShot.app"
 python3 script/link-host.py "$app"
 worker="$app/Contents/Resources/nsh/assets/worker/ShotEngine"
 test -x "$worker"
+cmp assets/CaptureSuccess.wav "$app/Contents/Resources/nsh/assets/assets/CaptureSuccess.wav"
 # NSH re-signs executable assets. Check the linked Mach-O identity and validate both signatures.
 worker_uuid() { xcrun dwarfdump --uuid "$1" | awk '/^UUID: / && /\(arm64\)/ { print $2 }'; }
 expected=$(worker_uuid worker/ShotEngine)

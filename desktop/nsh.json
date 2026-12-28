@@ -1,8 +1,8 @@
 {
   "name": "MyShot",
   "id": "io.github.laughmaker.myshot",
-  "version": "0.4.0",
-  "build": 8,
+  "version": "0.4.2",
+  "build": 10,
   "singleInstance": true,
   "entry": "App.tsx",
   "icon": "AppIcon.png",

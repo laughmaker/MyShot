@@ -159,8 +159,12 @@ final class LongShot {
         status = NSTextField(labelWithString: "")
     let previewPanel = ScrollPreview.makePanel()
     var preview: ScrollPreview? { previewPanel.contentView as? ScrollPreview }
-    var stitch: Stitcher, auto = false, stale = 0, task: Task<Void, Never>?, edge: NSPanel?
+    var stitch: Stitcher, task: Task<Void, Never>?, edge: NSPanel?
     var autoButton: ActionButton?, center: FloatPanel?, keys: Any?
+    private var wheel: AutomaticScroll?
+    private var targetWindow = 0
+    private var area: CGRect { selection.offsetBy(dx: screen.frame.minX, dy: screen.frame.minY) }
+    private var auto: Bool { wheel != nil }
     private var retryButton: ActionButton?, misses = 0, deciding = false
     private(set) var suggestsRetry = false
     private var mosRunning = false
@@ -176,7 +180,7 @@ final class LongShot {
         guard !deciding, suggestsRetry else { return }
         deciding = true
         defer { deciding = false }
-        if auto { toggle() }
+        stopWheel()
         let choice = NSAlert()
         choice.messageText = "画面持续变化，拼接未能继续"
         choice.informativeText = "可以保留已经拼好的部分并进入标注。重新框选会放弃当前长图，请先将页面滚回起点，再选择需要滚动的内容。避开动图和固定栏，或试用自动滚轮。"
@@ -265,6 +269,9 @@ final class LongShot {
         status.lineBreakMode = .byTruncatingTail
         panel.contentView?.controls.addSubview(status)
         let toggleButton = ActionButton("自动滚轮") { [weak self] in self?.toggle() }
+        if prefs.flag("showTooltip", true) {
+            toggleButton.toolTip = "将指针放在选区内自动滚动。移出暂停，移回继续。"
+        }
         toggleButton.frame = CGRect(x: 204, y: 9, width: 84, height: 30)
         autoButton = toggleButton
         panel.contentView?.controls.addSubview(toggleButton)
@@ -317,6 +324,10 @@ final class LongShot {
             guard let self else { return }
             do {
                 try await Task.sleep(for: .milliseconds(180))
+                // The selection overlay has now closed. Bind once, before the user can scroll
+                // a different window into this location. The center button may still be visible.
+                targetWindow = Self.windowBehindControls(at: CGPoint(x: area.midX, y: area.midY),
+                                                         controls: [center, panel, edge, previewPanel])
                 let content = try await SCShareableContent.excludingDesktopWindows(
                     false, onScreenWindowsOnly: true)
                 guard let display = content.displays.first(where: { $0.displayID == self.screen.displayID })
@@ -331,7 +342,7 @@ final class LongShot {
                 } else {
                     let ids = Set(
                         [
-                            panel.windowNumber, edge?.windowNumber, center?.windowNumber,
+                            panel.windowNumber, edge?.windowNumber, center?.isVisible == true ? center?.windowNumber : nil,
                             previewPanel.windowNumber,
                         ].compactMap { $0 })
                     let excluded = content.windows.filter {
@@ -361,68 +372,95 @@ final class LongShot {
                     }
                     let delta = try ingest(part)
                     if delta > 0 {
-                        status.stringValue =
-                            "\(horizontal ? "横向":"纵向")  \(stitch.extent) px   ·   \(stitch.parts.count) 帧"
+                        status.stringValue = progress
                         if stitch.parts.count == 1, mosRunning { status.stringValue = "Mos 可能干扰滚动，请先退出" }
-                        stale = 0
                     } else if delta < 0 {
+                        stopWheel()
                         status.stringValue = suggestsRetry ? "画面未匹配" : "未匹配，请回滚一小段"
-                        if auto { toggle() }
-                    } else {
-                        stale += 1
-                        if stale >= 4 && auto {
-                            toggle()
-                            status.stringValue = "已停止滚动   ·   \(stitch.extent) px"
-                        }
                     }
-                    if auto { self.scroll() }
-                    try await Task.sleep(for: .milliseconds(auto ? 580 : 330))
+                    if auto { scroll(after: delta) }
+                    try await Task.sleep(for: .milliseconds(wheel?.waiting == false ? 580 : 330))
                 }
             } catch is CancellationError {} catch {
                 if !Task.isCancelled {
+                    stopWheel()
                     status.stringValue = error.localizedDescription
-                    auto = false
                     autoButton?.isEnabled = false
+                    center?.orderOut(nil)
                 }
             }
         }
     }
+    private var progress: String {
+        "\(horizontal ? "横向" : "纵向")  \(stitch.extent) px   ·   \(stitch.parts.count) 帧"
+    }
+    static func windowBehindControls(at point: CGPoint, controls: [NSWindow?]) -> Int {
+        var skip = Set(controls.compactMap { $0?.windowNumber }.filter { $0 > 0 })
+        var number = NSWindow.windowNumber(at: point, belowWindowWithWindowNumber: 0)
+        while skip.remove(number) != nil {
+            number = NSWindow.windowNumber(at: point, belowWindowWithWindowNumber: number)
+        }
+        return number
+    }
+    private func stopWheel(_ message: String? = nil) {
+        wheel = nil
+        autoButton?.title = "自动滚轮"
+        if let message { status.stringValue = message }
+    }
     func toggle() {
+        guard engine.scroller === self, !deciding else { return }
         center?.orderOut(nil)
         panel.makeKey()
-        if !auto && !AXIsProcessTrusted() {
-            status.stringValue = "自动滚动需要辅助功能权限"
+        if auto {
+            stopWheel(stitch.parts.isEmpty ? "已停止滚轮" : progress)
             return
         }
-        if !auto && mosRunning {
-            guard alert("Mos 可能影响长截图", "若出现错位，可先退出 Mos，再回到起点使用自动滚轮。", approve: "继续滚动") else { return }
+        guard AXIsProcessTrusted() else {
+            status.stringValue = "自动滚轮需要辅助功能权限"
+            return
+        }
+        if mosRunning {
+            guard alert("Mos 可能影响长截图", "若出现错位，可先退出 Mos，再回到起点使用自动滚轮。", approve: "继续滚动"),
+                engine.scroller === self else { return }
             mosRunning = false
         }
-        auto.toggle()
-        stale = 0
-        autoButton?.title = auto ? "停止滚动" : "自动滚轮"
+        wheel = AutomaticScroll()
+        autoButton?.title = "停止滚轮"
+        status.stringValue = area.contains(NSEvent.mouseLocation) ? "准备滚动…" : "移入选区开始滚动"
     }
-    func scroll() {
-        guard AXIsProcessTrusted() else {
-            toggle()
-            return
+    private func scroll(after delta: Int) {
+        guard engine.scroller === self, !deciding, !Task.isCancelled, var wheel else { return }
+        guard AXIsProcessTrusted() else { return stopWheel("自动滚轮需要辅助功能权限") }
+        guard let event = AutomaticScroll.event(
+            size: selection.size, horizontal: horizontal, reverse: stitch.reverse == true)
+        else { return stopWheel("无法启动滚轮，请手动滚动") }
+        let point = event.unflippedLocation
+        let inside = AutomaticScroll.accepts(point, in: area, controls: panel.frame, preview: previewPanel.frame)
+        let hit = inside ? NSWindow.windowNumber(at: point, belowWindowWithWindowNumber: 0) : nil
+        let settled = NSEvent.pressedMouseButtons == 0
+            && event.flags.isDisjoint(with: [.maskCommand, .maskControl, .maskAlternate, .maskShift])
+            && CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .mouseMoved) >= 0.12
+            && NSEvent.mouseLocation == point
+        switch wheel.step(delta: delta, target: targetWindow, underPointer: hit, settled: settled) {
+        case .wait:
+            self.wheel = wheel
+            status.stringValue = inside ? "松开按键并停稳指针" : "移入选区继续滚动"
+        case .send:
+            event.post(tap: .cgSessionEventTap)
+            self.wheel = wheel
+            status.stringValue = progress
+        case .end:
+            stopWheel("已停止滚轮   ·   \(stitch.extent) px")
+        case .lostWindow:
+            stopWheel("窗口已变化，请重新框选")
         }
-        let distance =
-            Int32(min(440, max(24, (horizontal ? selection.width : selection.height) * 0.42)))
-            * (stitch.reverse == true ? -1 : 1)
-        let action = CGEvent(
-            scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: horizontal ? 0 : -distance,
-            wheel2: horizontal ? -distance : 0, wheel3: 0)
-        let base = NSScreen.screens.first?.frame.height ?? 0
-        action?.location = CGPoint(
-            x: screen.frame.minX + selection.midX, y: base - screen.frame.minY - selection.midY)
-        action?.post(tap: .cghidEventTap)
     }
     func finish(_ action: String) {
         if action != "cancel" && stitch.parts.isEmpty {
             status.stringValue = "尚未取得首帧"
             return
         }
+        stopWheel()
         task?.cancel()
         task = nil
         if let keys {

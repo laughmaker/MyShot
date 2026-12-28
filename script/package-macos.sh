@@ -8,7 +8,10 @@ app="${1:-macos/dist/MyShot.app}"
 version=$(plutil -extract version raw macos/nsh.json)
 output="$PWD/release/MyShot-$version-macOS-arm64.dmg"
 check() {
-    local folder="$1" info="$1/Contents/Info.plist"
+    local folder="$1" info="$1/Contents/Info.plist" key
+    for key in CFBundleName CFBundleDisplayName CFBundleExecutable; do
+        test "$(plutil -extract "$key" raw "$info")" = MyShot || { echo "Expected $key to be MyShot" >&2; exit 1; }
+    done
     test "$(plutil -extract CFBundleIdentifier raw "$info")" = io.github.laughmaker.myshot
     test "$(plutil -extract CFBundleShortVersionString raw "$info")" = "$version"
     test -s "$folder/Contents/Resources/nsh/assets/licenses/NSH-LICENSE-APACHE.txt"

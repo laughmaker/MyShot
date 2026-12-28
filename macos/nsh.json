@@ -1,8 +1,8 @@
 {
   "name": "MyShot",
   "id": "io.github.laughmaker.myshot",
-  "version": "0.4.0",
-  "build": 8,
+  "version": "0.4.2",
+  "build": 10,
   "entry": "App.tsx",
   "icon": "assets/AppIcon.png",
   "fileTypes": [
@@ -37,6 +37,7 @@
   "macos": {
     "assets": [
       "worker/ShotEngine",
+      "assets/CaptureSuccess.wav",
       "licenses"
     ],
     "infoPlist": {
