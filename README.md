@@ -8,9 +8,9 @@
 
 | 系统 | 安装包 | 安装方法 |
 | --- | --- | --- |
-| macOS · Apple Silicon | [DMG](https://github.com/laughmaker/MyShot/releases/download/v0.4.0/MyShot-0.4.0-macOS-arm64.dmg) | 将 MyShot 拖入「应用程序」。最低声明为 macOS 14，测试机器运行 macOS 27。 |
-| Windows · x64 | [Setup.exe](https://github.com/laughmaker/MyShot/releases/download/v0.4.0/MyShot-0.4.0-Windows-x64-Setup.exe) | 按向导为当前用户安装，在开始菜单打开 MyShot。已包含 Python 和图片处理依赖。 |
-| Linux · amd64 | [DEB](https://github.com/laughmaker/MyShot/releases/download/v0.4.0/MyShot-0.4.0-Linux-amd64.deb) | 在 Ubuntu 24.04 的下载目录运行 `sudo apt install ./MyShot-0.4.0-Linux-amd64.deb`，再从应用菜单启动。 |
+| macOS · Apple Silicon | [DMG](https://github.com/laughmaker/MyShot/releases/download/v0.4.2/MyShot-0.4.2-macOS-arm64.dmg) | 将 MyShot 拖入「应用程序」。最低声明为 macOS 14，测试机器运行 macOS 27。 |
+| Windows · x64 | [Setup.exe](https://github.com/laughmaker/MyShot/releases/download/v0.4.2/MyShot-0.4.2-Windows-x64-Setup.exe) | 按向导为当前用户安装，在开始菜单打开 MyShot。已包含 Python 和图片处理依赖。 |
+| Linux · amd64 | [DEB](https://github.com/laughmaker/MyShot/releases/download/v0.4.2/MyShot-0.4.2-Linux-amd64.deb) | 在 Ubuntu 24.04 的下载目录运行 `sudo apt install ./MyShot-0.4.2-Linux-amd64.deb`，再从应用菜单启动。 |
 
 macOS 应用采用 ad hoc 签名，未经 Apple 公证。Windows 安装包未经 Authenticode 签名。系统可能提示开发者无法验证或阻止启动。仅在确认来源和校验值后安装，无需关闭系统安全防护。
 
